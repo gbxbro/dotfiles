@@ -11,7 +11,7 @@ Personal macOS terminal & editor configuration centered around **Tokyo Night**, 
 | **tmux** | Native Tokyo Night bar, `Ctrl+s` prefix | Zero-fork Neovim/fzf-aware `Ctrl+h/j/k/l`, CSI u extended keys, `Shift+Enter` passthrough for TUIs, universal `Ctrl+u`/`Ctrl+d` scrolling |
 | **LazyGit** | Standalone `~/.config/lazygit/config.yml` | Tokyo Night palette, Nerd Fonts v3, `nvim-remote` file editing, opaque rounded float in Neovim (`Space gg`) |
 | **LazyDocker** | Integrated via `snacks.nvim` | Opaque rounded float in Neovim (`Space dd`) matching LazyGit UX |
-| **OpenCode** | `cli.json` + `opencode.json` | Tokyo Night theme, `Shift+Enter` multiline input, `Ctrl+u`/`Ctrl+d` half-page scrolling |
+| **OpenCode** | `cli.json` + custom `tokyonight-transparent` theme | Transparent Tokyo Night by default (`<leader>uT` / `Ctrl+x u T` toggles opacity), `Shift+Enter` multiline input, `Ctrl+u`/`Ctrl+d` scrolling |
 | **Cheatsheets** | `~/.config/cheat/*.md` + `glow` | Comprehensive English terminal cheatsheets (`cheat nvim`, `cheat tmux`, `cheat aliases`, `cheat lazygit`, `cheat opencode`) |
 
 ## Repository Structure
@@ -49,7 +49,9 @@ Personal macOS terminal & editor configuration centered around **Tokyo Night**, 
 │           └── ui.lua          # Incline, Bufferline, Noice, Lualine, Snacks (Explorer/LazyGit/LazyDocker)
 ├── opencode/
 │   ├── cli.json                # OpenCode TUI theme & keybinds
-│   └── opencode.json           # OpenCode plugins
+│   ├── opencode.json           # OpenCode plugins
+│   └── themes/
+│       └── tokyonight-transparent.json # Tokyo Night: dark=transparent, light=opaque (toggled via <leader>uT)
 └── tmux/
     ├── tmux.conf               # Main tmux config (symlinked at ~/.tmux.conf)
     └── scripts/

@@ -1,5 +1,53 @@
 -- UI (craftzdog style): floating incline badges, clean bufferline, noice, lualine, and snacks
 
+local explorer_base_whl =
+  "Normal:Normal,NormalNC:NormalNC,NormalFloat:Normal,FloatBorder:WinSeparator,FloatTitle:Title,FloatFooter:Normal,WinBar:Normal,WinBarNC:NormalNC,EndOfBuffer:EndOfBuffer"
+local explorer_list_whl = explorer_base_whl .. ",CursorLine:SnacksPickerListCursorLine"
+
+local function apply_explorer_transparency(picker)
+  if not picker or picker.closed or not picker.layout then
+    return
+  end
+
+  local function apply_win(win, is_list)
+    if win and win:valid() then
+      local whl = is_list and explorer_list_whl or explorer_base_whl
+      if win.opts and win.opts.wo then
+        win.opts.wo.winhighlight = whl
+      end
+      vim.wo[win.win].winhighlight = whl
+    end
+  end
+
+  for name, win in pairs(picker.layout.wins or {}) do
+    apply_win(win, name == "list")
+  end
+  for _, win in pairs(picker.layout.box_wins or {}) do
+    apply_win(win, false)
+  end
+end
+
+local function refresh_explorer_transparency()
+  local ok, snacks = pcall(require, "snacks")
+  if not ok or not snacks.picker then
+    return
+  end
+  for _, picker in ipairs(snacks.picker.get({ source = "explorer" })) do
+    apply_explorer_transparency(picker)
+  end
+end
+
+-- Re-apply explorer transparency after VimResized / set_layout / theme switches
+vim.api.nvim_create_autocmd({ "VimResized", "BufWinEnter", "WinNew", "ColorScheme" }, {
+  group = vim.api.nvim_create_augroup("user_snacks_explorer_transparency", { clear = true }),
+  callback = function(ev)
+    vim.schedule(refresh_explorer_transparency)
+    if ev.event == "VimResized" or ev.event == "ColorScheme" then
+      vim.defer_fn(refresh_explorer_transparency, 30)
+    end
+  end,
+})
+
 return {
   -- 1. Floating filename + git diff + diagnostics badge in the top-right corner of each split
   {
@@ -189,19 +237,7 @@ return {
           -- Keep the sidebar file tree transparent (inheriting Normal) while real popups stay opaque
           explorer = {
             on_show = function(picker)
-              local whl = "Normal:Normal,NormalNC:NormalNC,NormalFloat:Normal,FloatBorder:WinSeparator,FloatTitle:Title,FloatFooter:Normal,WinBar:Normal,WinBarNC:NormalNC,EndOfBuffer:EndOfBuffer"
-              for _, win in ipairs(picker.layout:get_wins()) do
-                if win and win:valid() then
-                  win.opts.wo.winhighlight = whl
-                  vim.wo[win.win].winhighlight = whl
-                end
-              end
-              for _, win in pairs(picker.layout.box_wins or {}) do
-                if win and win:valid() then
-                  win.opts.wo.winhighlight = whl
-                  vim.wo[win.win].winhighlight = whl
-                end
-              end
+              apply_explorer_transparency(picker)
             end,
           },
         },

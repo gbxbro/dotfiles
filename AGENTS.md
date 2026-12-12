@@ -33,7 +33,8 @@ This repository (`~/.config`) manages personal macOS terminal, multiplexer, edit
 | `nvim/lua/plugins/ui.lua` | `incline.nvim`, `bufferline.nvim`, `noice.nvim`, `lualine.nvim`, `snacks.nvim` (Dashboard, transparent Explorer, opaque LazyGit & LazyDocker floats) |
 | `tmux/tmux.conf` | tmux prefix (`Ctrl+s`), CSI u extended keys, zero-fork Neovim/fzf passthrough, `Shift+Enter` passthrough, `Ctrl+u`/`Ctrl+d` scroll, Tokyo Night status bar, TPM |
 | `lazygit/config.yml` | Authoritative LazyGit config (Tokyo Night theme, Nerd Fonts v3, `nvim-remote`) |
-| `opencode/cli.json` | OpenCode TUI theme and keybinds (tracked) |
+| `opencode/cli.json` | OpenCode TUI theme, `<leader>uT` transparency toggle, and keybinds (tracked) |
+| `opencode/themes/tokyonight-transparent.json` | Custom Tokyo Night theme (`dark` = transparent, `light` = opaque, opaque menus) |
 | `opencode/opencode.json` | OpenCode plugin list (tracked) |
 | `cheat/*.md` | Terminal Markdown cheatsheets rendered by `cheat` (`glow` + `awk`) |
 
@@ -45,8 +46,9 @@ This repository (`~/.config`) manages personal macOS terminal, multiplexer, edit
   - Keep `s` unbound in `flash.nvim` (Flash lives on `<leader>j`) so craftzdog `ss`, `sv`, `sh/j/k/l`, `sf` have zero conflict.
   - Keep `<leader>w` / `<leader>W` (Save) and `<leader>q` / `<leader>Q` (Quit) instant — strip conflicting LazyVim `<leader>w*` / `<leader>q*` proxy groups in `keymaps.lua`, `persistence.nvim` (moved to `<leader>S*`), and `which-key.nvim`.
 - **Transparency vs Opaque Floats**:
-  - Main editor (`Normal`, `NormalNC`, `SignColumn`, `EndOfBuffer`, `FoldColumn`) and the sidebar file tree (`Snacks.explorer` via `on_show` `winhighlight` in `ui.lua`) MUST remain **transparent** when `vim.g.transparent_enabled` is `true`.
+  - Main editor (`Normal`, `NormalNC`, `SignColumn`, `EndOfBuffer`, `FoldColumn`) and the sidebar file tree (`Snacks.explorer` via `on_show` + `VimResized`/`BufWinEnter`/`WinNew`/`ColorScheme` autocmd in `ui.lua`) MUST remain **transparent** when `vim.g.transparent_enabled` is `true`.
   - All real floating windows (`NormalFloat`, `FloatBorder`, `SnacksNormal`, `Telescope*`, `BlinkCmp*`, `WhichKey*`, `LazyNormal`, `MasonNormal`, `NoicePopup*`, `lazygit`, `lazydocker`) MUST remain **solid opaque** (`winblend = 0`, solid `bg`).
+  - OpenCode follows the same convention via `opencode/themes/tokyonight-transparent.json` (`dark` = transparent panels + opaque `#16161e` menus, `light` = opaque Tokyo Night), toggled via `theme.switch_mode` on `<leader>ushift+t` (`Ctrl+x u T`; `session.undo` is moved to `<leader>uu`).
 - **Popup & Search Navigation**:
   - `Ctrl+j/k`, `Opt+j/k` (`<M-j/k>`), and `Ctrl+Opt+j/k` (`<C-M-j/k>`) MUST move down/up consistently across `blink.cmp` (Insert + Cmdline), Telescope (`i` + `n` modes), Snacks picker (`i` + `n`), and native cmdline (`:` / `/`).
   - Keep `{ "<c-k>", false, mode = "i" }` in `nvim-lspconfig` `servers["*"].keys` so LSP Signature Help never hijacks `<C-k>` from `blink.cmp` (Signature Help stays on `gK`).
