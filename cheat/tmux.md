@@ -1,7 +1,7 @@
 # tmux Cheatsheet (Prefix: `Ctrl+s`)
 
 > Config: `~/.config/tmux/tmux.conf` (symlinked at `~/.tmux.conf`).
-> Tokyo Night status bar, CSI u extended keys, seamless Neovim & OpenCode passthrough.
+> Top Tokyo Night status bar with real HTTP network indicator (`NET` / `OFFLINE`), CSI u extended keys, seamless Neovim & OpenCode passthrough.
 
 ## Prefix & Configuration
 

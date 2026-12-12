@@ -1,4 +1,4 @@
--- Treesitter: parser bundle for TS/JS/React/HTML/CSS, Go, JSON/YAML/Markdown/Docker, and configs
+-- Treesitter: declarative parser bundle for Web, Go, Configs, DevOps, and Neovim/Lua
 
 return {
   {
@@ -19,7 +19,7 @@ return {
         "gomod",
         "gowork",
         "gosum",
-        -- Configs, data, documentation, DevOps
+        -- Configs, data, docs & DevOps
         "json",
         "json5",
         "yaml",
@@ -40,6 +40,7 @@ return {
         "vim",
         "vimdoc",
       })
+      return opts
     end,
   },
 }

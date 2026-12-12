@@ -1,12 +1,12 @@
 # OpenCode Cheatsheet (Leader: `Ctrl+x`)
 
-> Config: `~/.config/opencode/cli.json`, `~/.config/opencode/themes/tokyonight-transparent.json`, and `~/.config/opencode/opencode.json`.
+> Config: `~/.config/opencode/cli.json` (`tokyonight` theme) and `~/.config/opencode/opencode.json`.
 
 ## Theme & Appearance
 
 | Keys | Action |
 |---|---|
-| `Ctrl+x` → `u` → `T` (`<leader>uT`) | Toggle background transparency (`dark` = transparent, `light` = opaque Tokyo Night) |
+| `Ctrl+x` → `u` → `T` (`<leader>uT`) | Toggle theme dark / light mode |
 | `Ctrl+x` → `t` (`<leader>t`) | Open theme picker (`/themes`) |
 | `Ctrl+x` → `b` (`<leader>b`) | Toggle session sidebar |
 

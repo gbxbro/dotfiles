@@ -9,12 +9,13 @@
 cagent/
 iterm2/
 
-# OpenCode secrets, auth tokens, caches, and logs
+# OpenCode secrets, auth tokens, caches, logs, and local plugins
 opencode/service.json
 opencode/antigravity-accounts.json
 opencode/antigravity-accounts.json.*.tmp
 opencode/antigravity-signature-cache.json
 opencode/antigravity-logs/
+opencode/plugins/
 
 # tmux TPM plugins (nested git repos; reinstall via `Ctrl+s` -> `I`)
 tmux/plugins/

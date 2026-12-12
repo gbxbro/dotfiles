@@ -1,9 +1,34 @@
--- UI (craftzdog style): floating incline badges, clean bufferline, noice, lualine, and snacks
+-- UI (craftzdog style): floating incline badges, minimalist bufferline, noice, lualine (no clock), and snacks
 
-local explorer_base_whl =
-  "Normal:Normal,NormalNC:NormalNC,NormalFloat:Normal,FloatBorder:WinSeparator,FloatTitle:Title,FloatFooter:Normal,WinBar:Normal,WinBarNC:NormalNC,EndOfBuffer:EndOfBuffer"
-local explorer_list_whl = explorer_base_whl .. ",CursorLine:SnacksPickerListCursorLine"
+-- 1. Constants
+local EXPLORER_BASE_WHL = table.concat({
+  "Normal:Normal",
+  "NormalNC:NormalNC",
+  "NormalFloat:Normal",
+  "FloatBorder:WinSeparator",
+  "FloatTitle:Title",
+  "FloatFooter:Normal",
+  "WinBar:Normal",
+  "WinBarNC:NormalNC",
+  "EndOfBuffer:EndOfBuffer",
+}, ",")
 
+local EXPLORER_LIST_WHL = EXPLORER_BASE_WHL .. ",CursorLine:SnacksPickerListCursorLine"
+
+local INCLINE_DIAGNOSTICS = {
+  { severity = vim.diagnostic.severity.ERROR, icon = " ", group = "DiagnosticError" },
+  { severity = vim.diagnostic.severity.WARN, icon = " ", group = "DiagnosticWarn" },
+  { severity = vim.diagnostic.severity.INFO, icon = " ", group = "DiagnosticInfo" },
+  { severity = vim.diagnostic.severity.HINT, icon = " ", group = "DiagnosticHint" },
+}
+
+local INCLINE_GIT_DIFF = {
+  { key = "added", icon = " ", group = "GitSignsAdd" },
+  { key = "changed", icon = " ", group = "GitSignsChange" },
+  { key = "removed", icon = " ", group = "GitSignsDelete" },
+}
+
+-- 2. Helpers
 local function apply_explorer_transparency(picker)
   if not picker or picker.closed or not picker.layout then
     return
@@ -11,7 +36,7 @@ local function apply_explorer_transparency(picker)
 
   local function apply_win(win, is_list)
     if win and win:valid() then
-      local whl = is_list and explorer_list_whl or explorer_base_whl
+      local whl = is_list and EXPLORER_LIST_WHL or EXPLORER_BASE_WHL
       if win.opts and win.opts.wo then
         win.opts.wo.winhighlight = whl
       end
@@ -37,7 +62,85 @@ local function refresh_explorer_transparency()
   end
 end
 
--- Re-apply explorer transparency after VimResized / set_layout / theme switches
+local function build_incline_diagnostics(buf)
+  local label = {}
+  for _, item in ipairs(INCLINE_DIAGNOSTICS) do
+    local count = #vim.diagnostic.get(buf, { severity = item.severity })
+    if count > 0 then
+      table.insert(label, { item.icon .. count .. " ", group = item.group })
+    end
+  end
+  if #label > 0 then
+    table.insert(label, { "┊ ", group = "Comment" })
+  end
+  return label
+end
+
+local function build_incline_git_diff(buf)
+  local signs = vim.b[buf].gitsigns_status_dict
+  if not signs then
+    return {}
+  end
+
+  local labels = {}
+  for _, item in ipairs(INCLINE_GIT_DIFF) do
+    if tonumber(signs[item.key]) and signs[item.key] > 0 then
+      table.insert(labels, { item.icon .. signs[item.key] .. " ", group = item.group })
+    end
+  end
+  if #labels > 0 then
+    table.insert(labels, { "┊ ", group = "Comment" })
+  end
+  return labels
+end
+
+local function render_incline(props)
+  local filename = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(props.buf), ":t")
+  if filename == "" then
+    filename = "[No Name]"
+  end
+
+  -- Filetype icon (supports mini.icons via nvim-web-devicons mock)
+  local ft_icon, ft_color
+  local ok_devicons, devicons = pcall(require, "nvim-web-devicons")
+  if ok_devicons then
+    ft_icon, ft_color = devicons.get_icon_color(filename)
+  end
+
+  local modified = vim.bo[props.buf].modified
+
+  return {
+    { " ", group = "NormalFloat" },
+    { build_incline_diagnostics(props.buf) },
+    { build_incline_git_diff(props.buf) },
+    ft_icon and { ft_icon .. " ", guifg = ft_color } or "",
+    { filename, gui = modified and "bold,italic" or "bold" },
+    modified and { " ●", group = "DiagnosticWarn" } or "",
+    { " ", group = "NormalFloat" },
+  }
+end
+
+local function open_lazydocker()
+  if vim.fn.executable("lazydocker") ~= 1 then
+    vim.notify(
+      "lazydocker is not installed. Run: brew install lazydocker",
+      vim.log.levels.WARN,
+      { title = "LazyDocker" }
+    )
+    return
+  end
+
+  Snacks.terminal("lazydocker", {
+    cwd = LazyVim.root(),
+    win = {
+      style = "lazygit",
+      title = " LazyDocker ",
+      title_pos = "center",
+    },
+  })
+end
+
+-- 3. Autocmds: re-apply explorer transparency after resize, window creation, or colorscheme changes
 vim.api.nvim_create_autocmd({ "VimResized", "BufWinEnter", "WinNew", "ColorScheme" }, {
   group = vim.api.nvim_create_augroup("user_snacks_explorer_transparency", { clear = true }),
   callback = function(ev)
@@ -48,95 +151,26 @@ vim.api.nvim_create_autocmd({ "VimResized", "BufWinEnter", "WinNew", "ColorSchem
   end,
 })
 
+-- 4. Plugin Specs
 return {
-  -- 1. Floating filename + git diff + diagnostics badge in the top-right corner of each split
+  -- 1. Incline: floating filename + git diff + diagnostics badge in each split
   {
     "b0o/incline.nvim",
     event = "BufReadPre",
     priority = 1200,
-    config = function()
-      require("incline").setup({
-        window = {
-          padding = 0,
-          margin = { horizontal = 1, vertical = 0 },
-        },
-        hide = {
-          cursorline = true,
-        },
-        render = function(props)
-          local filename = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(props.buf), ":t")
-          if filename == "" then
-            filename = "[No Name]"
-          end
-
-          -- Filetype icon (supports mini.icons via nvim-web-devicons mock)
-          local ft_icon, ft_color
-          local ok_devicons, devicons = pcall(require, "nvim-web-devicons")
-          if ok_devicons then
-            ft_icon, ft_color = devicons.get_icon_color(filename)
-          end
-
-          local modified = vim.bo[props.buf].modified
-
-          -- Compact LSP diagnostics counter for the current buffer
-          local function get_diagnostic_label()
-            local items = {
-              { severity = vim.diagnostic.severity.ERROR, icon = " ", group = "DiagnosticError" },
-              { severity = vim.diagnostic.severity.WARN, icon = " ", group = "DiagnosticWarn" },
-              { severity = vim.diagnostic.severity.INFO, icon = " ", group = "DiagnosticInfo" },
-              { severity = vim.diagnostic.severity.HINT, icon = " ", group = "DiagnosticHint" },
-            }
-            local label = {}
-            for _, item in ipairs(items) do
-              local n = #vim.diagnostic.get(props.buf, { severity = item.severity })
-              if n > 0 then
-                table.insert(label, { item.icon .. n .. " ", group = item.group })
-              end
-            end
-            if #label > 0 then
-              table.insert(label, { "┊ ", group = "Comment" })
-            end
-            return label
-          end
-
-          -- Compact git diff counter for the current buffer
-          local function get_git_diff()
-            local items = {
-              { key = "added", icon = " ", group = "GitSignsAdd" },
-              { key = "changed", icon = " ", group = "GitSignsChange" },
-              { key = "removed", icon = " ", group = "GitSignsDelete" },
-            }
-            local signs = vim.b[props.buf].gitsigns_status_dict
-            local labels = {}
-            if signs == nil then
-              return labels
-            end
-            for _, item in ipairs(items) do
-              if tonumber(signs[item.key]) and signs[item.key] > 0 then
-                table.insert(labels, { item.icon .. signs[item.key] .. " ", group = item.group })
-              end
-            end
-            if #labels > 0 then
-              table.insert(labels, { "┊ ", group = "Comment" })
-            end
-            return labels
-          end
-
-          return {
-            { " ", group = "NormalFloat" },
-            { get_diagnostic_label() },
-            { get_git_diff() },
-            ft_icon and { ft_icon .. " ", guifg = ft_color } or "",
-            { filename, gui = modified and "bold,italic" or "bold" },
-            modified and { " ●", group = "DiagnosticWarn" } or "",
-            { " ", group = "NormalFloat" },
-          }
-        end,
-      })
-    end,
+    opts = {
+      window = {
+        padding = 0,
+        margin = { horizontal = 1, vertical = 0 },
+      },
+      hide = {
+        cursorline = true,
+      },
+      render = render_incline,
+    },
   },
 
-  -- 2. Minimalist Bufferline (auto-hides with a single buffer; H / L switch buffers)
+  -- 2. Bufferline: auto-hides with a single buffer (H / L switch buffers)
   {
     "akinsho/bufferline.nvim",
     opts = {
@@ -168,10 +202,11 @@ return {
       opts.presets.bottom_search = true
       opts.presets.command_palette = true
       opts.presets.long_message_to_split = true
+      return opts
     end,
   },
 
-  -- 4. Lualine: automatically adapts to the active colorscheme
+  -- 4. Lualine: adapts to active colorscheme; clock removed (displayed in the top tmux status bar)
   {
     "nvim-lualine/lualine.nvim",
     opts = function(_, opts)
@@ -179,6 +214,10 @@ return {
       opts.options.theme = "auto"
       opts.options.component_separators = { left = "│", right = "│" }
       opts.options.section_separators = { left = "", right = "" }
+
+      opts.sections = opts.sections or {}
+      opts.sections.lualine_z = {}
+      return opts
     end,
   },
 
@@ -186,28 +225,7 @@ return {
   {
     "folke/snacks.nvim",
     keys = {
-      {
-        "<leader>dd",
-        function()
-          if vim.fn.executable("lazydocker") ~= 1 then
-            vim.notify(
-              "lazydocker is not installed. Run: brew install lazydocker",
-              vim.log.levels.WARN,
-              { title = "LazyDocker" }
-            )
-            return
-          end
-          Snacks.terminal("lazydocker", {
-            cwd = LazyVim.root(),
-            win = {
-              style = "lazygit",
-              title = " LazyDocker ",
-              title_pos = "center",
-            },
-          })
-        end,
-        desc = "LazyDocker",
-      },
+      { "<leader>dd", open_lazydocker, desc = "LazyDocker" },
     },
     opts = {
       notifier = {
@@ -224,7 +242,7 @@ return {
         },
       },
       lazygit = {
-        configure = false, -- use ~/.config/lazygit/config.yml directly without overwriting theme
+        configure = false, -- keep ~/.config/lazygit/config.yml as the single source of truth
         env = {
           LG_CONFIG_FILE = vim.fn.expand("~/.config/lazygit/config.yml"),
         },
@@ -236,12 +254,11 @@ return {
         sources = {
           -- Keep the sidebar file tree transparent (inheriting Normal) while real popups stay opaque
           explorer = {
-            on_show = function(picker)
-              apply_explorer_transparency(picker)
-            end,
+            on_show = apply_explorer_transparency,
           },
         },
         win = {
+          -- <C-j>/<C-k> are already bound by default in Snacks picker; extend with Opt and Ctrl+Opt
           input = {
             keys = {
               ["<M-j>"] = { "list_down", mode = { "i", "n" } },

@@ -6,12 +6,12 @@ Personal macOS terminal & editor configuration centered around **Tokyo Night**, 
 
 | Component | Stack / Style | Highlights |
 |---|---|---|
-| **Neovim** | LazyVim v15 + craftzdog hybrid | Transparent editor & sidebar explorer, solid opaque floating windows, Telescope + Flash + `blink.cmp`, declarative Mason & LazyExtras |
-| **Formatting & Linting** | `conform.nvim` + `nvim-lint` + ESLint LSP | Prettier by default for Web (`Ctrl+Opt+P` / `Space cf`), native LSP for CSS/JSON/Go (`cssls`, `jsonls`, `gopls`), ESLint Fix All & linters (`Ctrl+Opt+L` / `Space cL`) |
-| **tmux** | Native Tokyo Night bar, `Ctrl+s` prefix | Zero-fork Neovim/fzf-aware `Ctrl+h/j/k/l`, CSI u extended keys, `Shift+Enter` passthrough for TUIs, universal `Ctrl+u`/`Ctrl+d` scrolling |
+| **Neovim** | LazyVim v15 + craftzdog hybrid | Transparent editor & sidebar explorer, solid opaque floating windows, Telescope + Flash + `blink.cmp`, clockless `lualine` (time shown in tmux), declarative Mason & LazyExtras |
+| **Formatting & Linting** | `conform.nvim` + `nvim-lint` + ESLint LSP | Prettier by default for Web (`Ctrl+Opt+P` / `Space cf`, full buffer or visual range), native LSP for CSS/JSON/Go (`cssls`, `jsonls`, `gopls`), ESLint Fix All & linters (`Ctrl+Opt+L` / `Space cL`) |
+| **tmux** | Top native Tokyo Night bar, `Ctrl+s` prefix | Non-blocking real HTTP network status (`NET` / `OFFLINE`), zero-fork Neovim/fzf-aware `Ctrl+h/j/k/l`, CSI u extended keys, `Shift+Enter` passthrough for TUIs, universal `Ctrl+u`/`Ctrl+d` scrolling |
 | **LazyGit** | Standalone `~/.config/lazygit/config.yml` | Tokyo Night palette, Nerd Fonts v3, `nvim-remote` file editing, opaque rounded float in Neovim (`Space gg`) |
 | **LazyDocker** | Integrated via `snacks.nvim` | Opaque rounded float in Neovim (`Space dd`) matching LazyGit UX |
-| **OpenCode** | `cli.json` + custom `tokyonight-transparent` theme | Transparent Tokyo Night by default (`<leader>uT` / `Ctrl+x u T` toggles opacity), `Shift+Enter` multiline input, `Ctrl+u`/`Ctrl+d` scrolling |
+| **OpenCode** | `cli.json` (`tokyonight` theme) | `Shift+Enter` multiline input, `Ctrl+u`/`Ctrl+d` scrolling, `<leader>uT` (`Ctrl+x u T`) theme mode toggle |
 | **Cheatsheets** | `~/.config/cheat/*.md` + `glow` | Comprehensive English terminal cheatsheets (`cheat nvim`, `cheat tmux`, `cheat aliases`, `cheat lazygit`, `cheat opencode`) |
 
 ## Repository Structure
@@ -41,19 +41,19 @@ Personal macOS terminal & editor configuration centered around **Tokyo Night**, 
 │       │   ├── lazy.lua        # Lazy.nvim bootstrap & declarative LazyVim Extras
 │       │   └── options.lua     # Core editor options & Telescope primary picker
 │       └── plugins/
-│           ├── coding.lua      # blink.cmp (Insert + Cmdline), inc-rename, dial.nvim
+│           ├── coding.lua      # blink.cmp (Insert + Cmdline), dial.nvim
 │           ├── colorscheme.lua # Transparent editor/sidebars + solid opaque floats + theme cycling
 │           ├── editor.lua      # Telescope + File Browser, Flash, HSL colors, gitsigns, which-key
 │           ├── lsp.lua         # Declarative Mason, LSP servers, conform.nvim, nvim-lint, hotkeys
 │           ├── treesitter.lua  # Treesitter parser bundle
-│           └── ui.lua          # Incline, Bufferline, Noice, Lualine, Snacks (Explorer/LazyGit/LazyDocker)
+│           └── ui.lua          # Incline, Bufferline, Noice, clockless Lualine, Snacks (Explorer/LazyGit/LazyDocker)
 ├── opencode/
 │   ├── cli.json                # OpenCode TUI theme & keybinds
 │   ├── opencode.json           # OpenCode plugins
 │   └── themes/
-│       └── tokyonight-transparent.json # Tokyo Night: dark=transparent, light=opaque (toggled via <leader>uT)
+│       └── tokyonight-transparent.json # Optional custom Tokyo Night theme
 └── tmux/
-    ├── tmux.conf               # Main tmux config (symlinked at ~/.tmux.conf)
+    ├── tmux.conf               # Main tmux config (top bar, symlinked at ~/.tmux.conf)
     └── scripts/
         └── net-status.sh       # Non-blocking real HTTP connectivity indicator
 ```
@@ -192,7 +192,7 @@ Run `nvim` — `lazy.nvim` will install all plugins from `lazy-lock.json`, Trees
 - **`Ctrl+Opt+L` / `Space cL`** — Run linter:
   - **ESLint Fix All** (`:LspEslintFixAll`) on JS/TS/React/Vue projects.
   - **`nvim-lint`** (`golangci-lint`, `shellcheck`, etc.) for supported filetypes.
-- **`:lsp restart`** — Restart LSP servers on Neovim 0.12+/0.13 (or `:e` to reload buffer diagnostics).
+- **`:lsp restart`** — Restart LSP servers on Neovim 0.11+ (or `:e` to reload buffer diagnostics).
 
 ### Transparency Design
 - **Transparent** (blends with iTerm2 background): Editor buffers, sign/fold columns, and `Snacks.explorer` sidebar tree (toggle with `Space uT`).

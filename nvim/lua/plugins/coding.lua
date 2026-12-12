@@ -1,39 +1,39 @@
--- Coding utilities: blink.cmp completion, inc-rename live symbol rename, and dial.nvim on +/-
+-- Coding utilities: blink.cmp completion (Insert + Cmdline) and dial.nvim on +/-
+-- Note: inc-rename.nvim (<leader>cr) is provided by lazyvim.plugins.extras.editor.inc-rename in lua/config/lazy.lua.
 
-local function dial(increment, g)
+local function build_nav_keymap(preset, fallback, extra)
+  local map = {
+    preset = preset,
+    ["<C-j>"] = { "select_next", fallback },
+    ["<C-k>"] = { "select_prev", fallback },
+    ["<M-j>"] = { "select_next", fallback },
+    ["<M-k>"] = { "select_prev", fallback },
+    ["<C-M-j>"] = { "select_next", fallback },
+    ["<C-M-k>"] = { "select_prev", fallback },
+  }
+  return vim.tbl_extend("force", map, extra or {})
+end
+
+-- Dispatch dial.nvim increment/decrement across Normal and Visual modes (sequential = g+/g-)
+local function dial(increment, sequential)
   local mode = vim.fn.mode(true)
   local is_visual = mode == "v" or mode == "V" or mode == "\22"
-  local func = (increment and "inc" or "dec") .. (g and "_g" or "_") .. (is_visual and "visual" or "normal")
+  local func = (increment and "inc" or "dec") .. (sequential and "_g" or "_") .. (is_visual and "visual" or "normal")
   local group = vim.g.dials_by_ft and vim.g.dials_by_ft[vim.bo.filetype] or "default"
   return require("dial.map")[func](group)
 end
 
 return {
-  -- 1. Blink.cmp: rounded borders and Ctrl / Opt + j/k navigation in Insert & Cmdline menus
+  -- 1. Blink.cmp: rounded borders and unified Ctrl / Opt + j/k navigation
   {
     "saghen/blink.cmp",
     opts = {
-      keymap = {
-        preset = "enter",
-        ["<C-j>"] = { "select_next", "fallback" },
-        ["<C-k>"] = { "select_prev", "fallback" },
-        ["<M-j>"] = { "select_next", "fallback" },
-        ["<M-k>"] = { "select_prev", "fallback" },
-        ["<C-M-j>"] = { "select_next", "fallback" },
-        ["<C-M-k>"] = { "select_prev", "fallback" },
-      },
+      keymap = build_nav_keymap("enter", "fallback"),
       cmdline = {
-        keymap = {
-          preset = "cmdline",
+        keymap = build_nav_keymap("cmdline", "fallback_to_mappings", {
           ["<Right>"] = false,
           ["<Left>"] = false,
-          ["<C-j>"] = { "select_next", "fallback_to_mappings" },
-          ["<C-k>"] = { "select_prev", "fallback_to_mappings" },
-          ["<M-j>"] = { "select_next", "fallback_to_mappings" },
-          ["<M-k>"] = { "select_prev", "fallback_to_mappings" },
-          ["<C-M-j>"] = { "select_next", "fallback_to_mappings" },
-          ["<C-M-k>"] = { "select_prev", "fallback_to_mappings" },
-        },
+        }),
       },
       completion = {
         ghost_text = {
@@ -59,14 +59,7 @@ return {
     },
   },
 
-  -- 2. Inc-rename: live inline symbol renaming (<leader>cr from LazyVim extra)
-  {
-    "smjonas/inc-rename.nvim",
-    cmd = "IncRename",
-    opts = {},
-  },
-
-  -- 3. Dial.nvim: smart increment/decrement on + and - (freeing <C-a> for Select All)
+  -- 2. Dial.nvim: smart increment/decrement on + / - (freeing <C-a> for Select All)
   {
     "monaqa/dial.nvim",
     keys = {

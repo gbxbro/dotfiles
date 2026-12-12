@@ -1,5 +1,94 @@
--- Search & navigation (craftzdog style): Telescope + File Browser, Flash, HSL colors, Git, and which-key
+-- Search & navigation (craftzdog style): Telescope + File Browser, Flash, HSL colors, Git, Sessions, and which-key
 
+-- 1. Helpers
+local function telescope_nav_mappings(actions)
+  return {
+    ["<C-j>"] = actions.move_selection_next,
+    ["<C-k>"] = actions.move_selection_previous,
+    ["<M-j>"] = actions.move_selection_next,
+    ["<M-k>"] = actions.move_selection_previous,
+    ["<C-M-j>"] = actions.move_selection_next,
+    ["<C-M-k>"] = actions.move_selection_previous,
+  }
+end
+
+local function open_file_browser()
+  local telescope = require("telescope")
+  pcall(telescope.load_extension, "file_browser")
+
+  local dir = vim.fn.expand("%:p:h")
+  if dir == "" then
+    dir = vim.uv.cwd()
+  end
+
+  telescope.extensions.file_browser.file_browser({
+    path = dir,
+    cwd = dir,
+    respect_gitignore = false,
+    hidden = true,
+    grouped = true,
+    previewer = false,
+    initial_mode = "normal",
+    layout_config = { height = 40 },
+  })
+end
+
+local function hue_to_rgb(p, q, t)
+  if t < 0 then
+    t = t + 1
+  end
+  if t > 1 then
+    t = t - 1
+  end
+  if t < 1 / 6 then
+    return p + (q - p) * 6 * t
+  end
+  if t < 1 / 2 then
+    return q
+  end
+  if t < 2 / 3 then
+    return p + (q - p) * (2 / 3 - t) * 6
+  end
+  return p
+end
+
+local function hsl_to_hex(h, s, l)
+  h, s, l = h / 360, s / 100, l / 100
+  local r, g, b
+  if s == 0 then
+    r, g, b = l, l, l
+  else
+    local q = l < 0.5 and l * (1 + s) or l + s - l * s
+    local p = 2 * l - q
+    r = hue_to_rgb(p, q, h + 1 / 3)
+    g = hue_to_rgb(p, q, h)
+    b = hue_to_rgb(p, q, h - 1 / 3)
+  end
+  return string.format("#%02x%02x%02x", math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5))
+end
+
+local function strip_which_key_groups(spec, blocked)
+  if type(spec) ~= "table" then
+    return spec
+  end
+  local result = {}
+  for k, v in pairs(spec) do
+    if type(k) == "number" then
+      if type(v) == "table" and blocked[v[1]] then
+        -- Skip overridden proxy groups so Save / Quit trigger with zero delay
+      elseif type(v) == "table" and type(v[1]) == "table" then
+        table.insert(result, strip_which_key_groups(v, blocked))
+      else
+        table.insert(result, v)
+      end
+    else
+      result[k] = v
+    end
+  end
+  return result
+end
+
+-- 2. Plugin Specs
 return {
   -- 1. Telescope + File Browser (;f, ;r, ;w, sf, \\, ;;, ;e, ;s, ;t)
   {
@@ -15,38 +104,27 @@ return {
       },
     },
     keys = {
-      -- Find project files (respects .gitignore, includes hidden files like .env)
       {
         ";f",
         function()
-          require("telescope.builtin").find_files({
-            no_ignore = false,
-            hidden = true,
-          })
+          require("telescope.builtin").find_files({ no_ignore = false, hidden = true })
         end,
         desc = "Find Files (craftzdog)",
       },
-      -- Full-text search across the project via ripgrep (includes hidden files)
       {
         ";r",
         function()
-          require("telescope.builtin").live_grep({
-            additional_args = { "--hidden" },
-          })
+          require("telescope.builtin").live_grep({ additional_args = { "--hidden" } })
         end,
         desc = "Live Grep (craftzdog)",
       },
-      -- Search word under cursor across the project
       {
         ";w",
         function()
-          require("telescope.builtin").grep_string({
-            additional_args = { "--hidden" },
-          })
+          require("telescope.builtin").grep_string({ additional_args = { "--hidden" } })
         end,
         desc = "Grep Word Under Cursor",
       },
-      -- List open buffers
       {
         "\\\\",
         function()
@@ -54,7 +132,6 @@ return {
         end,
         desc = "Open Buffers",
       },
-      -- Search Neovim documentation (:help)
       {
         ";t",
         function()
@@ -62,7 +139,6 @@ return {
         end,
         desc = "Help Tags",
       },
-      -- Resume last Telescope picker
       {
         ";;",
         function()
@@ -70,7 +146,6 @@ return {
         end,
         desc = "Resume Last Search",
       },
-      -- Workspace diagnostics (errors and warnings)
       {
         ";e",
         function()
@@ -78,7 +153,6 @@ return {
         end,
         desc = "Workspace Diagnostics",
       },
-      -- Treesitter symbols in the current buffer
       {
         ";s",
         function()
@@ -86,34 +160,16 @@ return {
         end,
         desc = "Treesitter Symbols",
       },
-      -- File browser rooted at the current buffer's directory (craftzdog style)
       {
         "sf",
-        function()
-          local telescope = require("telescope")
-          pcall(telescope.load_extension, "file_browser")
-
-          local function telescope_buffer_dir()
-            return vim.fn.expand("%:p:h")
-          end
-
-          telescope.extensions.file_browser.file_browser({
-            path = "%:p:h",
-            cwd = telescope_buffer_dir(),
-            respect_gitignore = false,
-            hidden = true,
-            grouped = true,
-            previewer = false,
-            initial_mode = "normal",
-            layout_config = { height = 40 },
-          })
-        end,
+        open_file_browser,
         desc = "File Browser (current dir)",
       },
     },
     opts = function(_, opts)
       local actions = require("telescope.actions")
       local ok_fb, fb_actions = pcall(require, "telescope._extensions.file_browser.actions")
+      local nav = telescope_nav_mappings(actions)
 
       opts.defaults = vim.tbl_deep_extend("force", opts.defaults or {}, {
         wrap_results = true,
@@ -123,23 +179,8 @@ return {
         winblend = 0,
         file_ignore_patterns = { "^%.git/", "node_modules/" },
         mappings = {
-          i = {
-            ["<C-j>"] = actions.move_selection_next,
-            ["<C-k>"] = actions.move_selection_previous,
-            ["<M-j>"] = actions.move_selection_next,
-            ["<M-k>"] = actions.move_selection_previous,
-            ["<C-M-j>"] = actions.move_selection_next,
-            ["<C-M-k>"] = actions.move_selection_previous,
-          },
-          n = {
-            ["q"] = actions.close,
-            ["<C-j>"] = actions.move_selection_next,
-            ["<C-k>"] = actions.move_selection_previous,
-            ["<M-j>"] = actions.move_selection_next,
-            ["<M-k>"] = actions.move_selection_previous,
-            ["<C-M-j>"] = actions.move_selection_next,
-            ["<C-M-k>"] = actions.move_selection_previous,
-          },
+          i = nav,
+          n = vim.tbl_extend("force", { ["q"] = actions.close }, nav),
         },
       })
 
@@ -147,9 +188,7 @@ return {
         diagnostics = {
           theme = "ivy",
           initial_mode = "normal",
-          layout_config = {
-            preview_cutoff = 9999,
-          },
+          layout_config = { preview_cutoff = 9999 },
         },
       })
 
@@ -179,9 +218,7 @@ return {
         file_browser = {
           theme = "dropdown",
           hijack_netrw = true,
-          mappings = {
-            ["n"] = fb_normal_mappings,
-          },
+          mappings = { n = fb_normal_mappings },
         },
       })
 
@@ -189,7 +226,7 @@ return {
     end,
   },
 
-  -- 2. Flash: unbind 's' (avoids conflict with ss/sv/sh/sj/sk/sl/sf) and bind to <leader>j
+  -- 2. Flash: unbind 's' (avoids conflict with ss/sv/sh/sj/sk/sl/sf) and move to <leader>j
   {
     "folke/flash.nvim",
     keys = {
@@ -205,7 +242,7 @@ return {
     },
   },
 
-  -- 3. Inline color highlighting (hex + Tailwind from extra + custom hsl() matcher)
+  -- 3. Mini.hipatterns: inline color preview (hex + Tailwind from extra + custom hsl() matcher)
   {
     "nvim-mini/mini.hipatterns",
     opts = function(_, opts)
@@ -219,52 +256,19 @@ return {
           if not (h and s and l) then
             return nil
           end
-          -- Convert HSL to HEX
-          h, s, l = h / 360, s / 100, l / 100
-          local function hue2rgb(p, q, t)
-            if t < 0 then
-              t = t + 1
-            end
-            if t > 1 then
-              t = t - 1
-            end
-            if t < 1 / 6 then
-              return p + (q - p) * 6 * t
-            end
-            if t < 1 / 2 then
-              return q
-            end
-            if t < 2 / 3 then
-              return p + (q - p) * (2 / 3 - t) * 6
-            end
-            return p
-          end
-          local r, g, b
-          if s == 0 then
-            r, g, b = l, l, l
-          else
-            local q = l < 0.5 and l * (1 + s) or l + s - l * s
-            local p = 2 * l - q
-            r = hue2rgb(p, q, h + 1 / 3)
-            g = hue2rgb(p, q, h)
-            b = hue2rgb(p, q, h - 1 / 3)
-          end
-          local hex = string.format("#%02x%02x%02x", math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5))
-          return hipatterns.compute_hex_color_group(hex, "bg")
+          return hipatterns.compute_hex_color_group(hsl_to_hex(h, s, l), "bg")
         end,
       }
       return opts
     end,
   },
 
-  -- 4. Gitsigns: quick toggle for inline git blame (<leader>uB)
+  -- 4. Gitsigns: toggle inline git blame via <leader>uB
   {
     "lewis6991/gitsigns.nvim",
     opts = {
       current_line_blame = false,
-      current_line_blame_opts = {
-        delay = 300,
-      },
+      current_line_blame_opts = { delay = 300 },
     },
     keys = {
       {
@@ -283,7 +287,7 @@ return {
     },
   },
 
-  -- 6. Persistence: move session keymaps from <leader>q* to <leader>S* so <leader>q triggers immediately
+  -- 6. Persistence: move session keymaps from <leader>q* to <leader>S* so <leader>q fires instantly
   {
     "folke/persistence.nvim",
     keys = {
@@ -291,47 +295,57 @@ return {
       { "<leader>qS", false },
       { "<leader>ql", false },
       { "<leader>qd", false },
-      { "<leader>Ss", function() require("persistence").load() end, desc = "Restore Session" },
-      { "<leader>SS", function() require("persistence").select() end, desc = "Select Session" },
-      { "<leader>Sl", function() require("persistence").load({ last = true }) end, desc = "Restore Last Session" },
-      { "<leader>Sd", function() require("persistence").stop() end, desc = "Don't Save Current Session" },
+      {
+        "<leader>Ss",
+        function()
+          require("persistence").load()
+        end,
+        desc = "Restore Session",
+      },
+      {
+        "<leader>SS",
+        function()
+          require("persistence").select()
+        end,
+        desc = "Select Session",
+      },
+      {
+        "<leader>Sl",
+        function()
+          require("persistence").load({ last = true })
+        end,
+        desc = "Restore Last Session",
+      },
+      {
+        "<leader>Sd",
+        function()
+          require("persistence").stop()
+        end,
+        desc = "Don't Save Current Session",
+      },
     },
   },
 
-  -- 7. Which-key: strip default <leader>w and <leader>q proxy groups so Save / Quit fire with zero delay
+  -- 7. Which-key: single owner for custom groups and stripping <leader>w / <leader>q proxy delays
   {
     "folke/which-key.nvim",
     opts = function(_, opts)
-      local function strip_wq(spec)
-        if type(spec) ~= "table" then
-          return spec
-        end
-        local res = {}
-        for k, v in pairs(spec) do
-          if type(k) == "number" then
-            if type(v) == "table" and (v[1] == "<leader>w" or v[1] == "<leader>q") then
-              -- Skip default windows/quit proxy groups
-            elseif type(v) == "table" and type(v[1]) == "table" then
-              table.insert(res, strip_wq(v))
-            else
-              table.insert(res, v)
-            end
-          else
-            res[k] = v
-          end
-        end
-        return res
-      end
+      opts.spec = strip_which_key_groups(opts.spec or {}, {
+        ["<leader>w"] = true,
+        ["<leader>q"] = true,
+      })
 
-      opts.spec = strip_wq(opts.spec or {})
       vim.list_extend(opts.spec, {
         { "<leader>w", desc = "Save File", icon = "󰆓 " },
         { "<leader>W", desc = "Save All Files", icon = "󰆓 " },
         { "<leader>q", desc = "Quit / Close Window", icon = "󰗼 " },
         { "<leader>Q", desc = "Quit All", icon = "󰗼 " },
         { "<leader>S", group = "sessions", icon = " " },
+        { "<leader>t", group = "themes", icon = " " },
         { "<leader>dd", desc = "LazyDocker", icon = " " },
       })
+
+      return opts
     end,
   },
 }
