@@ -1,0 +1,27 @@
+# OS & editor artifacts
+.DS_Store
+*.log
+*.swp
+*.swo
+*~
+
+# Machine-local / sensitive tool directories
+cagent/
+iterm2/
+
+# OpenCode secrets, auth tokens, caches, and logs
+opencode/service.json
+opencode/antigravity-accounts.json
+opencode/antigravity-accounts.json.*.tmp
+opencode/antigravity-signature-cache.json
+opencode/antigravity-logs/
+
+# tmux TPM plugins (nested git repos; reinstall via `Ctrl+s` -> `I`)
+tmux/plugins/
+
+# Neovim runtime / test artifacts
+nvim/doc/tags
+nvim/.tests/
+nvim/.repro/
+nvim/debug/
+nvim/data/

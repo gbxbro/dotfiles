@@ -1,0 +1,48 @@
+# LazyGit configuration (~/.config/lazygit/config.yml)
+# Tokyo Night theme with Nerd Fonts v3 and Neovim remote editing
+
+gui:
+  nerdFontsVersion: "3"
+  border: rounded
+  showFileTree: true
+  showBottomLine: true
+  mouseEvents: true
+  sidePanelWidth: 0.3333
+  theme:
+    activeBorderColor:
+      - "#7aa2f7"
+      - bold
+    inactiveBorderColor:
+      - "#3b4261"
+    searchingActiveBorderColor:
+      - "#ff9e64"
+      - bold
+    optionsTextColor:
+      - "#7aa2f7"
+    selectedLineBgColor:
+      - "#283457"
+    inactiveViewSelectedLineBgColor:
+      - "#292e42"
+    cherryPickedCommitFgColor:
+      - "#7aa2f7"
+    cherryPickedCommitBgColor:
+      - "#3b4261"
+    markedBaseCommitFgColor:
+      - "#7aa2f7"
+    markedBaseCommitBgColor:
+      - "#e0af68"
+    unstagedChangesColor:
+      - "#f7768e"
+    defaultFgColor:
+      - "#c0caf5"
+
+git:
+  autoFetch: true
+  autoRefresh: true
+  parseEmoji: true
+
+os:
+  editPreset: nvim-remote
+
+notARepository: prompt
+promptToReturnFromSubprocess: false
