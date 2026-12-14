@@ -26,3 +26,6 @@ nvim/.tests/
 nvim/.repro/
 nvim/debug/
 nvim/data/
+
+# gcloud credentials and runtime state
+gcloud/

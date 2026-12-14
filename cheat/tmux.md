@@ -19,6 +19,7 @@
 | `Ctrl+s` → `\|` | Vertical split (left / right, keeps current directory) |
 | `Ctrl+s` → `-` | Horizontal split (top / bottom, keeps current directory) |
 | `Ctrl+h/j/k/l` | Switch panes without prefix (passes through seamlessly to Neovim & fzf) |
+| `Ctrl+j/k` in OpenCode | Passed to OpenCode for list navigation (use `Ctrl+s` → `j/k` for panes) |
 | `Ctrl+s` → `h/j/k/l` | Force switch tmux pane with prefix |
 | `Ctrl+s` → `Ctrl+Arrows` | Resize current pane |
 | `Ctrl+s` → `z` | Toggle pane fullscreen zoom |

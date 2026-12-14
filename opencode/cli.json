@@ -6,8 +6,10 @@
   },
   "animations": true,
   "session": {
-    "sidebar": "auto",
-    "thinking": "show"
+    "sidebar": "hide",
+    "thinking": "show",
+    "grouping": "auto",
+    "verbosity": "medium"
   },
   "keybinds": {
     "session.half.page.up": "ctrl+u",
@@ -15,9 +17,19 @@
     "session.undo": "<leader>uu",
     "theme.switch_mode": "<leader>ushift+t",
     "input.submit": "return",
-    "input.newline": "shift+return,ctrl+return,alt+return,ctrl+j",
+    "input.newline": "shift+return,ctrl+return,alt+return",
     "input.delete.to.line.start": "none",
+    "input.delete.to.line.end": "none",
+    "dialog.select.prev": "up,ctrl+p,ctrl+k",
+    "dialog.select.next": "down,ctrl+n,ctrl+j,linefeed",
+    "prompt.autocomplete.prev": "up,ctrl+p,ctrl+k",
+    "prompt.autocomplete.next": "down,ctrl+n,ctrl+j,linefeed",
+    "variant.cycle": "ctrl+t",
+    "variant.list": "<leader>v",
     "input.delete": "delete,shift+delete",
     "app.exit": "ctrl+c,<leader>q"
+  },
+  "tabs": {
+    "mode": "off"
   }
 }

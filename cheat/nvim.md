@@ -25,7 +25,7 @@
 | `;e` | Workspace diagnostics (errors and warnings) |
 | `;s` | Treesitter symbols in current file (functions, types, classes) |
 | `;t` | Search Neovim help documentation (`:help`) |
-| `Space e` / `Space E` | Toggle sidebar file explorer (`Snacks.explorer`, root / cwd) |
+| `Space e` / `Space E` | Toggle right sidebar file explorer (`Snacks.explorer`, root / cwd) |
 | `Space Space` | Find files (LazyVim root picker) |
 | `Space /` | Live grep (LazyVim root picker) |
 | `Space fr` | Recent files |
@@ -59,6 +59,9 @@
 | `H` / `I` | Toggle hidden files / gitignored files |
 | `y` / `p` | Copy path / paste |
 | `/` | Filter files |
+| `Ctrl+h` | Back to code (from code, `Ctrl+l` enters the tree) |
+| `●` after a name | File has unsaved changes |
+| `●` after a folder | Unsaved file inside is collapsed or hidden (dotfile / gitignored) |
 
 ## Windows, Splits, Tabs & Buffers
 

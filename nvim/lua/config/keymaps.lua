@@ -6,10 +6,20 @@ local function map(mode, lhs, rhs, desc)
   vim.keymap.set(mode, lhs, rhs, { silent = true, desc = desc })
 end
 
+-- Move to the split in `dir`, or to the tmux pane beyond the edge. Floats anchored to a split
+-- (the Snacks explorer sidebar) move relative to that split, so the sidebar acts like a regular window.
 local function smart_win_move(dir, tmux_flag)
-  local cur = vim.api.nvim_get_current_win()
-  vim.cmd("wincmd " .. dir)
-  if vim.api.nvim_get_current_win() == cur and vim.env.TMUX and vim.api.nvim_win_get_config(cur).relative == "" then
+  local win = vim.api.nvim_get_current_win()
+  local cfg = vim.api.nvim_win_get_config(win)
+  if cfg.relative == "win" and vim.api.nvim_win_get_config(cfg.win).relative == "" then
+    win = cfg.win
+  end
+  local target = vim.api.nvim_win_call(win, function()
+    return vim.fn.win_getid(vim.fn.winnr(dir))
+  end)
+  if target ~= win then
+    vim.api.nvim_set_current_win(target)
+  elseif vim.env.TMUX and vim.api.nvim_win_get_config(win).relative == "" then
     vim.system({ "tmux", "select-pane", "-" .. tmux_flag })
   end
 end

@@ -1,19 +1,10 @@
 -- UI (craftzdog style): floating incline badges, minimalist bufferline, noice, lualine (no clock), and snacks
 
 -- 1. Constants
-local EXPLORER_BASE_WHL = table.concat({
-  "Normal:Normal",
-  "NormalNC:NormalNC",
-  "NormalFloat:Normal",
-  "FloatBorder:WinSeparator",
-  "FloatTitle:Title",
-  "FloatFooter:Normal",
-  "WinBar:Normal",
-  "WinBarNC:NormalNC",
-  "EndOfBuffer:EndOfBuffer",
-}, ",")
+local MODIFIED_ICON = "●"
 
-local EXPLORER_LIST_WHL = EXPLORER_BASE_WHL .. ",CursorLine:SnacksPickerListCursorLine"
+-- Explorer windows inherit the editor background (transparent when enabled) with subtle borders
+local EXPLORER_WHL = "NormalFloat:Normal,FloatBorder:WinSeparator,FloatTitle:Title,FloatFooter:Normal"
 
 local INCLINE_DIAGNOSTICS = {
   { severity = vim.diagnostic.severity.ERROR, icon = " ", group = "DiagnosticError" },
@@ -29,37 +20,63 @@ local INCLINE_GIT_DIFF = {
 }
 
 -- 2. Helpers
-local function apply_explorer_transparency(picker)
-  if not picker or picker.closed or not picker.layout then
-    return
-  end
-
-  local function apply_win(win, is_list)
-    if win and win:valid() then
-      local whl = is_list and EXPLORER_LIST_WHL or EXPLORER_BASE_WHL
-      if win.opts and win.opts.wo then
-        win.opts.wo.winhighlight = whl
-      end
-      vim.wo[win.win].winhighlight = whl
+-- Absolute paths of file buffers with unsaved changes (terminals and scratch buffers excluded)
+local function unsaved_files()
+  local files = {}
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    local name = vim.api.nvim_buf_get_name(buf)
+    if name ~= "" and vim.bo[buf].modified and vim.bo[buf].buftype == "" then
+      files[#files + 1] = vim.fs.normalize(name)
     end
   end
-
-  for name, win in pairs(picker.layout.wins or {}) do
-    apply_win(win, name == "list")
-  end
-  for _, win in pairs(picker.layout.box_wins or {}) do
-    apply_win(win, false)
-  end
+  return files
 end
 
-local function refresh_explorer_transparency()
-  local ok, snacks = pcall(require, "snacks")
-  if not ok or not snacks.picker then
-    return
+-- True when `dir` is the nearest tree row for an unsaved file that has no row of its own
+-- (collapsed folder, dotfile, or gitignored file such as `.env`)
+local function folder_hides_unsaved(dir, files, picker)
+  local shown -- paths that currently have a row, built lazily
+  for _, file in ipairs(files) do
+    if vim.startswith(file, dir .. "/") then
+      if not shown then
+        shown = {}
+        for it in picker:iter() do
+          if it.file then
+            shown[it.file] = true
+          end
+        end
+      end
+      if not shown[file] then
+        local parent = vim.fs.dirname(file)
+        while parent ~= dir and not shown[parent] and #parent > #dir do
+          parent = vim.fs.dirname(parent)
+        end
+        if parent == dir then
+          return true
+        end
+      end
+    end
   end
-  for _, picker in ipairs(snacks.picker.get({ source = "explorer" })) do
-    apply_explorer_transparency(picker)
+  return false
+end
+
+-- Explorer row: default file formatter + unsaved marker on the file, or on the folder hiding it
+local function format_explorer_file(item, picker)
+  local ret = require("snacks.picker.format").file(item, picker)
+  if not item.file then
+    return ret
   end
+  local files = unsaved_files()
+  local unsaved
+  if item.dir then
+    unsaved = folder_hides_unsaved(item.file, files, picker)
+  else
+    unsaved = vim.tbl_contains(files, item.file)
+  end
+  if unsaved then
+    ret[#ret + 1] = { " " .. MODIFIED_ICON, "DiagnosticWarn", virtual = true }
+  end
+  return ret
 end
 
 local function build_incline_diagnostics(buf)
@@ -115,7 +132,7 @@ local function render_incline(props)
     { build_incline_git_diff(props.buf) },
     ft_icon and { ft_icon .. " ", guifg = ft_color } or "",
     { filename, gui = modified and "bold,italic" or "bold" },
-    modified and { " ●", group = "DiagnosticWarn" } or "",
+    modified and { " " .. MODIFIED_ICON, group = "DiagnosticWarn" } or "",
     { " ", group = "NormalFloat" },
   }
 end
@@ -140,14 +157,16 @@ local function open_lazydocker()
   })
 end
 
--- 3. Autocmds: re-apply explorer transparency after resize, window creation, or colorscheme changes
-vim.api.nvim_create_autocmd({ "VimResized", "BufWinEnter", "WinNew", "ColorScheme" }, {
-  group = vim.api.nvim_create_augroup("user_snacks_explorer_transparency", { clear = true }),
-  callback = function(ev)
-    vim.schedule(refresh_explorer_transparency)
-    if ev.event == "VimResized" or ev.event == "ColorScheme" then
-      vim.defer_fn(refresh_explorer_transparency, 30)
-    end
+-- 3. Autocmds: re-render explorer rows when a buffer gains or loses unsaved changes
+vim.api.nvim_create_autocmd("OptionSet", {
+  group = vim.api.nvim_create_augroup("user_explorer_unsaved", { clear = true }),
+  pattern = "modified",
+  callback = function()
+    vim.schedule(function()
+      for _, picker in ipairs(Snacks.picker.get({ source = "explorer" })) do
+        picker.list:update({ force = true })
+      end
+    end)
   end,
 })
 
@@ -217,6 +236,14 @@ return {
 
       opts.sections = opts.sections or {}
       opts.sections.lualine_z = {}
+
+      -- Unsaved marker after the filename (LazyVim's pretty_path follows the filetype icon)
+      for i, component in ipairs(opts.sections.lualine_c or {}) do
+        if type(component) == "table" and component[1] == "filetype" then
+          opts.sections.lualine_c[i + 1] = { LazyVim.lualine.pretty_path({ modified_sign = " " .. MODIFIED_ICON }) }
+          break
+        end
+      end
       return opts
     end,
   },
@@ -252,9 +279,31 @@ return {
       },
       picker = {
         sources = {
-          -- Keep the sidebar file tree transparent (inheriting Normal) while real popups stay opaque
           explorer = {
-            on_show = apply_explorer_transparency,
+            format = format_explorer_file,
+            -- Snacks "sidebar" preset on the right. Widget `wo` is re-applied on every layout update,
+            -- so the tree always inherits Normal (transparent when enabled) while real popups stay opaque.
+            layout = {
+              layout = {
+                position = "right",
+                width = 40,
+                min_width = 40,
+                height = 0,
+                border = "none",
+                box = "vertical",
+                backdrop = false,
+                {
+                  win = "input",
+                  height = 1,
+                  border = true,
+                  title = "{title} {live} {flags}",
+                  title_pos = "center",
+                  wo = { winhighlight = EXPLORER_WHL },
+                },
+                { win = "list", border = "none", wo = { winhighlight = EXPLORER_WHL } },
+                { win = "preview", title = "{preview}", height = 0.4, border = "top" },
+              },
+            },
           },
         },
         win = {

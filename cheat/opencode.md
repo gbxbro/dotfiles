@@ -16,8 +16,24 @@
 |---|---|
 | `Enter` | Submit prompt |
 | `Shift+Enter` | Insert newline (forwarded via tmux CSI u `\e[13;2u`) |
-| `Ctrl+Enter` / `Alt+Enter` / `Ctrl+j` | Alternative newline shortcuts (work even over basic SSH) |
+| `Ctrl+Enter` / `Alt+Enter` | Alternative newline shortcuts |
 | `Delete` / `Shift+Delete` | Delete character forward |
+
+## Dialogs & Autocomplete
+
+| Keys | Action |
+|---|---|
+| `Ctrl+j` / `Ctrl+n` / `↓` | Next item (settings, palette, model list, `/` and `@` completion) |
+| `Ctrl+k` / `Ctrl+p` / `↑` | Previous item |
+
+## Models
+
+| Keys | Action |
+|---|---|
+| `Ctrl+t` | Cycle model variant (reasoning effort) |
+| `Ctrl+x` → `v` (`<leader>v`) | Pick model variant (effort) from a list |
+| `Ctrl+x` → `m` (`<leader>m`) | List models |
+| `F2` / `Shift+F2` | Next / previous recently used model |
 
 ## Session & Navigation
 

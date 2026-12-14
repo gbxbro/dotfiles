@@ -30,7 +30,7 @@ This repository (`~/.config`) manages personal macOS terminal, multiplexer, edit
 | `nvim/lua/plugins/editor.lua` | Telescope + File Browser (`;f`, `;r`, `;w`, `sf`, `\\`, `;;`, `;e`, `;s`, `;t`), `flash.nvim` (`<leader>j`), `mini.hipatterns` HSL colors, `gitsigns`, `grug-far`, `persistence` (`<leader>S*`), `which-key` (single owner) |
 | `nvim/lua/plugins/lsp.lua` | `mason.nvim`, `nvim-lspconfig`, `conform.nvim` (`<C-M-p>` / `<leader>cf`, buffer + visual range), `nvim-lint` (`<C-M-l>` / `<leader>cL`), ESLint Fix All helper |
 | `nvim/lua/plugins/treesitter.lua` | `nvim-treesitter` parser list |
-| `nvim/lua/plugins/ui.lua` | `incline.nvim`, `bufferline.nvim`, `noice.nvim`, `lualine.nvim` (no clock), `snacks.nvim` (Dashboard, transparent Explorer, opaque LazyGit & LazyDocker floats) |
+| `nvim/lua/plugins/ui.lua` | `incline.nvim`, `bufferline.nvim`, `noice.nvim`, `lualine.nvim` (no clock, `●` unsaved marker), `snacks.nvim` (Dashboard, transparent right-side Explorer with `●` unsaved markers, opaque LazyGit & LazyDocker floats) |
 | `tmux/tmux.conf` | tmux prefix (`Ctrl+s`), CSI u extended keys, zero-fork Neovim/fzf passthrough, `Shift+Enter` passthrough, `Ctrl+u`/`Ctrl+d` scroll, top Tokyo Night status bar with HTTP network status, TPM |
 | `tmux/scripts/net-status.sh` | Non-blocking real HTTP internet connectivity indicator (`NET` / `OFFLINE`) for tmux `status-right` |
 | `lazygit/config.yml` | Authoritative LazyGit config (Tokyo Night theme, Nerd Fonts v3, `nvim-remote`) |
@@ -49,7 +49,7 @@ This repository (`~/.config`) manages personal macOS terminal, multiplexer, edit
   - Keep `<leader>w` / `<leader>W` (Save) and `<leader>q` / `<leader>Q` (Quit) instant — strip conflicting LazyVim `<leader>w*` / `<leader>q*` proxy groups in `keymaps.lua`, `persistence.nvim` (moved to `<leader>S*`), and `which-key.nvim`.
   - Keep `lualine_z` empty (`opts.sections.lualine_z = {}` in `ui.lua`) — the clock is intentionally omitted in Neovim because the top tmux status bar already displays `%H:%M`.
 - **Transparency vs Opaque Floats**:
-  - Main editor (`Normal`, `NormalNC`, `SignColumn`, `EndOfBuffer`, `FoldColumn`) and the sidebar file tree (`Snacks.explorer` via `on_show` + `VimResized`/`BufWinEnter`/`WinNew`/`ColorScheme` autocmd in `ui.lua`) MUST remain **transparent** when `vim.g.transparent_enabled` is `true`.
+  - Main editor (`Normal`, `NormalNC`, `SignColumn`, `EndOfBuffer`, `FoldColumn`) and the right sidebar file tree (`Snacks.explorer`) MUST remain **transparent** when `vim.g.transparent_enabled` is `true`. Set its `winhighlight` only via widget-level `wo` in the explorer layout (`ui.lua`) — Snacks rebuilds window opts on every layout update, so runtime `winhighlight` overrides (`on_show`, autocmds) race and get lost.
   - All real floating windows (`NormalFloat`, `FloatBorder`, `SnacksNormal`, `Telescope*`, `BlinkCmp*`, `WhichKey*`, `LazyNormal`, `MasonNormal`, `NoicePopup*`, `lazygit`, `lazydocker`) MUST remain **solid opaque** (`winblend = 0`, solid `bg`).
 - **Popup & Search Navigation**:
   - `Ctrl+j/k`, `Opt+j/k` (`<M-j/k>`), and `Ctrl+Opt+j/k` (`<C-M-j/k>`) MUST move down/up consistently across `blink.cmp` (Insert + Cmdline), Telescope (`i` + `n` modes), Snacks picker (`i` + `n`), and native cmdline (`:` / `/`).
